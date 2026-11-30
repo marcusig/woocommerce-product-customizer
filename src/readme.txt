@@ -4,7 +4,7 @@ Tags: 3D configurator, product customizer, product builder, woocommerce, request
 Donate link: https://paypal.me/marclacro1x
 Requires at least: 6.0
 Tested up to: 7.2
-Stable tag: 2.2.1
+Stable tag: 2.2.2
 Requires PHP: 7.4
 License: GPLv2+
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -253,8 +253,12 @@ Open Source SVG icons:
 
 == Changelog ==
 
+= 2.2.2 - 30/Nov/2026 =
+
+* FEATURE: Per-link choice overrides on global layers
 * TWEAK: Global layers title to use Admin label, name or the post Title
-* TWEAK: Swipping views should not show a view hidden with Conditional logic
+* TWEAK: Declare cart / checkout compatibility
+* FIX: Swipping views should not show a view hidden with Conditional logic
 
 = 2.2.1 - 18/Nov/2026 =
 
