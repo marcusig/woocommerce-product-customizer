@@ -76,7 +76,17 @@ class Images {
 				return $file_path;
 			}
 			if ( ! $scaled ) $this->resize( $the_image, $size );
-			$the_image->save( $file_path );
+			try {
+				$the_image->save( $file_path );
+			} catch ( \Exception $exception ) {
+				// A directory that exists can still refuse the write (permissions, quota).
+				// Intervention throws, and an uncaught throw here takes down the page that
+				// asked for the thumbnail — the mini-cart, for instance.
+				if ( function_exists( 'wc_get_logger' ) ) {
+					wc_get_logger()->warning( 'MKL Product Configurator: the merged image could not be written to ' . $file_path . '. ' . $exception->getMessage(), array( 'source' => 'mkl-pc' ) );
+				}
+				return false;
+			}
 			return $file_path;
 		} else {
 			return ['else', false, is_dir($where), $where];
