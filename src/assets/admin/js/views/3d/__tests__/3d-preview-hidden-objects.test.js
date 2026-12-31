@@ -2,7 +2,7 @@
  * Tests for applying Display > Hidden objects to the admin preview live.
  */
 import * as THREE from 'three';
-import { getHiddenObjectNamesList } from '../../../../../js/source/3d-viewer/3d-scene-utils.js';
+import { getHiddenObjectNamesList, getHiddenObjects } from '../../../../../js/source/3d-viewer/3d-scene-utils.js';
 import { settings_3d_preview_mixin } from '../3d-preview-view.js';
 
 function named( name, parent ) {
@@ -13,7 +13,7 @@ function named( name, parent ) {
 }
 
 function setup( list ) {
-	window.PC = { threeD: { getThreeDeps: () => ( { getHiddenObjectNamesList } ) } };
+	window.PC = { threeD: { getThreeDeps: () => ( { getHiddenObjectNamesList, getHiddenObjects } ) } };
 	const root = new THREE.Group();
 	const view = Object.assign( Object.create( settings_3d_preview_mixin ), {
 		_three: { model_root: root },
@@ -64,6 +64,24 @@ describe( 'apply_preview_hidden_objects', () => {
 		view.admin.settings_3d.hidden_object_names = 'bolt\nnut';
 		view.apply_preview_hidden_objects();
 		expect( bolt.visible ).toBe( true );
+	} );
+
+	test( 'a model-scoped line hides the object in that model only', () => {
+		const { root, view } = setup( '12:bolt' );
+		const seat = named( 'seat', root );
+		seat.userData.object_id = 12;
+		const legs = named( 'legs', root );
+		legs.userData.object_id = 13;
+		const seat_bolt = named( 'bolt', seat );
+		const legs_bolt = named( 'bolt', legs );
+		view.apply_preview_hidden_objects( { refresh: false } );
+		expect( seat_bolt.visible ).toBe( false );
+		expect( legs_bolt.visible ).toBe( true );
+
+		view.admin.settings_3d.hidden_object_names = '13:bolt';
+		view.apply_preview_hidden_objects( { refresh: false } );
+		expect( seat_bolt.visible ).toBe( true );
+		expect( legs_bolt.visible ).toBe( false );
 	} );
 
 	test( 'refreshes the shadows only when asked to', () => {

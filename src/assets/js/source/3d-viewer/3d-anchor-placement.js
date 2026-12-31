@@ -17,7 +17,7 @@
  * See docs/3d-anchor-placement-spec.md.
  */
 import * as THREE from 'three';
-import { isModelRoot, isAnchorCopy, isPlacedNode, setPlacedOrigin, setAnchorCopies } from './3d-scene-utils.js';
+import { isModelRoot, isAnchorCopy, isPlacedNode, setPlacedOrigin, setAnchorCopies, parseHiddenObjectEntries } from './3d-scene-utils.js';
 
 /**
  * Compare two priorities, as arrays of numbers, lexicographically. A shorter
@@ -88,13 +88,20 @@ export function normalize_anchor_ids( value ) {
  * no single "object origin", and the file's origin is used.
  *
  * @param {THREE.Object3D} root - A model's scene root
- * @param {string[]} [ignore_names] - Objects to leave out (the hidden-objects list: bounding-box helpers)
+ * @param {string[]} [ignore_names] - Objects to leave out (the hidden-objects list, scoped entries included: bounding-box helpers)
  * @returns {{ x: number, y: number, z: number }|null} Point in the root's local space, or null for its origin
  */
 export function model_attachment_point( root, ignore_names ) {
 	if ( ! root || ! Array.isArray( root.children ) ) return null;
-	const ignore = new Set( Array.isArray( ignore_names ) ? ignore_names : [] );
-	const candidates = root.children.filter( ( c ) => c && ! c.isLight && ! c.isCamera && ! ignore.has( c.name ) );
+	const { bare, scoped } = parseHiddenObjectEntries( ignore_names );
+	// "modelId:objectName" entries count only when they name this model.
+	const data = root.userData || {};
+	const own = [ data.object_id, data.attachment_id ]
+		.filter( ( id ) => id != null )
+		.map( ( id ) => scoped.get( String( id ) ) )
+		.filter( Boolean );
+	const ignored = ( c ) => bare.has( c.name ) || own.some( ( names ) => names.has( c.name ) );
+	const candidates = root.children.filter( ( c ) => c && ! c.isLight && ! c.isCamera && ! ignored( c ) );
 	if ( candidates.length !== 1 ) return null;
 	const p = candidates[ 0 ].position;
 	return { x: p.x, y: p.y, z: p.z };

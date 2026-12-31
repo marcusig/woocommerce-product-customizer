@@ -565,6 +565,10 @@ if ( ! class_exists('MKL\PC\Admin_Product') ) {
 					'admin_js_build_url'   => MKL_PC_ASSETS_URL . 'admin/js/build/',
 					'default_settings_3d'  => DB::get_default_settings_3d(),
 					'default_hidden_object_names' => DB::get_default_hidden_object_names(),
+					/* translators: %s: the model's ID */
+					'tree_model_id' => esc_html__( 'ID %s', 'product-configurator-for-woocommerce' ),
+					/* translators: %s: the model's ID */
+					'tree_model_id_title' => esc_html__( 'Model ID. In Hidden objects, write %s:ObjectName to hide an object in this model only.', 'product-configurator-for-woocommerce' ),
 					'reset_settings_3d_confirm' => esc_html__( 'This will restore all 3D viewer settings to their defaults. Continue?', 'product-configurator-for-woocommerce' ),
 					'fe_3d_use_draco_loader' => (bool) mkl_pc( 'settings' )->get( 'fe_3d_use_draco_loader' ),
 					'fe_3d_use_meshopt_loader' => (bool) mkl_pc( 'settings' )->get( 'fe_3d_use_meshopt_loader' ),

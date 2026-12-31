@@ -335,7 +335,8 @@ export const settings_3d_preview_mixin = {
 	 */
 	/**
 	 * Hide the objects named in Display > Hidden objects, and show again any the
-	 * previous list hid.
+	 * previous list hid. A line can be a plain name (every model) or
+	 * "modelId:objectName" (that model only).
 	 *
 	 * Only what this hid is shown again. An object can be hidden for other
 	 * reasons - a lazy model, a box unticked in the scene tree - and those are
@@ -349,15 +350,15 @@ export const settings_3d_preview_mixin = {
 	apply_preview_hidden_objects: function ( options = {} ) {
 		const t = this._three;
 		const deps = get_three_deps();
-		if ( ! t || ! t.model_root || ! deps || typeof deps.getHiddenObjectNamesList !== 'function' ) return;
+		if ( ! t || ! t.model_root || ! deps || typeof deps.getHiddenObjectNamesList !== 'function' || typeof deps.getHiddenObjects !== 'function' ) return;
 		const defaultHidden = ( typeof PC_lang !== 'undefined' && PC_lang.default_hidden_object_names ) ? PC_lang.default_hidden_object_names : null;
 		const customHidden = ( this.admin && this.admin.settings_3d && this.admin.settings_3d.hidden_object_names ) || '';
-		const names = new Set( deps.getHiddenObjectNamesList( defaultHidden, customHidden ) );
+		// Same matching as the product page, "modelId:objectName" entries included.
+		const listed = deps.getHiddenObjects( t.model_root, deps.getHiddenObjectNamesList( defaultHidden, customHidden ) );
 
 		const previous = t.hidden_by_name || new Set();
 		const now = new Set();
-		t.model_root.traverse( ( obj ) => {
-			if ( ! obj.name || ! names.has( obj.name ) ) return;
+		listed.forEach( ( obj ) => {
 			// Hidden by the list before and still on it: still ours.
 			if ( previous.has( obj ) ) {
 				now.add( obj );
@@ -1440,6 +1441,17 @@ export const settings_3d_preview_mixin = {
 			li_el.append(
 				$( '<span class="pc-3d-tree-label">' ).text( label || ( ( obj.name || '' ) + ' [' + ( obj.type || '' ) + ']' ) )
 			);
+			// The ID that scopes a Hidden objects line to this model ("12:Handle").
+			const model_id = is_root && obj.userData ? obj.userData.object_id : null;
+			if ( model_id != null ) {
+				const lang = typeof PC_lang !== 'undefined' ? PC_lang : {};
+				li_el.append(
+					' ',
+					$( '<span class="pc-3d-tree-model-id">' )
+						.text( ( lang.tree_model_id || 'ID %s' ).replace( '%s', model_id ) )
+						.attr( 'title', ( lang.tree_model_id_title || 'Model ID. In Hidden objects, write %s:ObjectName to hide an object in this model only.' ).replace( '%s', model_id ) )
+				);
+			}
 			return li_el;
 		};
 

@@ -48,8 +48,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 <div class="pc-3d-setting-group">
 	<h4><?php esc_html_e( 'Hidden objects', 'product-configurator-for-woocommerce' ); ?></h4>
 	<p class="description"><?php esc_html_e( 'Objects with these names are automatically hidden in the viewer. Default names (e.g. product_bounding_box, material_placeholders) are always hidden; add more below, one per line.', 'product-configurator-for-woocommerce' ); ?></p>
+	<p class="description"><?php esc_html_e( 'A name on its own hides the object in every model. To hide it in one model only, put the model\'s ID and a colon first, e.g. 12:Handle. The ID is shown next to each model in the scene tree of the preview.', 'product-configurator-for-woocommerce' ); ?></p>
 	<p class="field-row">
 		<label for="pc-3d-hidden-object-names"><?php esc_html_e( 'Custom hidden object names', 'product-configurator-for-woocommerce' ); ?></label>
-		<textarea id="pc-3d-hidden-object-names" class="pc-3d-hidden-object-names" data-key="hidden_object_names" rows="3" placeholder="<?php esc_attr_e( 'One object name per line', 'product-configurator-for-woocommerce' ); ?>"><# if ( data.hidden_object_names != null && data.hidden_object_names !== undefined ) { #>{{ data.hidden_object_names }}<# } #></textarea>
+		<textarea id="pc-3d-hidden-object-names" class="pc-3d-hidden-object-names" data-key="hidden_object_names" rows="3" placeholder="<?php esc_attr_e( 'One object name per line, or ModelID:ObjectName', 'product-configurator-for-woocommerce' ); ?>"><# if ( data.hidden_object_names != null && data.hidden_object_names !== undefined ) { #>{{ data.hidden_object_names }}<# } #></textarea>
 	</p>
 </div>

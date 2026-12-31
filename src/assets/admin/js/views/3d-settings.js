@@ -159,6 +159,7 @@ function ensureThreeDepsLoaded() {
 				TransformControls,
 				resolveShadowMode,
 				SHADOW_MODES,
+				getHiddenObjects: sceneUtilsModule.getHiddenObjects,
 				getClipSphere: sceneUtilsModule.getClipSphere,
 				fitCameraClipRange: sceneUtilsModule.fitCameraClipRange,
 				create_base_composer: baseComposerModule.create_base_composer,

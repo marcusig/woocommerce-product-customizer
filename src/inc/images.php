@@ -76,14 +76,24 @@ class Images {
 				return $file_path;
 			}
 			if ( ! $scaled ) $this->resize( $the_image, $size );
+			// Intervention writes with @file_put_contents(): the reason it failed is only in
+			// error_get_last(), so clear it first to be sure what we read is that write's.
+			error_clear_last();
 			try {
 				$the_image->save( $file_path );
 			} catch ( \Exception $exception ) {
 				// A directory that exists can still refuse the write (permissions, quota).
 				// Intervention throws, and an uncaught throw here takes down the page that
 				// asked for the thumbnail — the mini-cart, for instance.
+				$last_error = error_get_last();
 				if ( function_exists( 'wc_get_logger' ) ) {
-					wc_get_logger()->warning( 'MKL Product Configurator: the merged image could not be written to ' . $file_path . '. ' . $exception->getMessage(), array( 'source' => 'mkl-pc' ) );
+					wc_get_logger()->warning(
+						'MKL Product Configurator: the merged image could not be written to ' . $file_path . '. ' . $exception->getMessage(),
+						array(
+							'source'      => 'mkl-pc',
+							'diagnostics' => self::describe_write_failure( $where, $file_path, $last_error ),
+						)
+					);
 				}
 				return false;
 			}
@@ -91,6 +101,44 @@ class Images {
 		} else {
 			return ['else', false, is_dir($where), $where];
 		}		
+	}
+
+	/**
+	 * What the server says about a failed image write, for the log.
+	 *
+	 * The exception only says the write failed. PHP's own reason (permission denied, no space
+	 * left, read-only file system, file name too long...) and the state of the folder at that
+	 * moment are what tell a permissions problem from a full disk or a mount that went away.
+	 *
+	 * @param string     $directory  The folder written to.
+	 * @param string     $file_path  The file that could not be written.
+	 * @param array|null $last_error error_get_last() right after the write.
+	 * @return array
+	 */
+	private static function describe_write_failure( $directory, $file_path, $last_error ) {
+		$has_posix = function_exists( 'posix_geteuid' ) && function_exists( 'posix_getpwuid' );
+
+		$process_user = $has_posix ? posix_getpwuid( posix_geteuid() ) : false;
+		$directory_owner_id = @fileowner( $directory ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- diagnostics only
+		$directory_owner = ( $has_posix && false !== $directory_owner_id ) ? posix_getpwuid( $directory_owner_id ) : false;
+		$directory_permissions = @fileperms( $directory ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- diagnostics only
+
+		// Something other than a regular file already at the path (a folder, a broken link)
+		// passes the is_file() check before the merge and still blocks the write.
+		$path_type = file_exists( $file_path ) || is_link( $file_path ) ? @filetype( $file_path ) : 'none'; // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- diagnostics only
+
+		return array(
+			'php_error'             => $last_error ? $last_error['message'] : null,
+			'directory_writable'    => is_writable( $directory ), // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_is_writable -- checking what PHP itself can do
+			'directory_permissions' => false !== $directory_permissions ? substr( sprintf( '%o', $directory_permissions ), -4 ) : null,
+			'directory_owner'       => $directory_owner ? $directory_owner['name'] : $directory_owner_id,
+			'process_user'          => $process_user ? $process_user['name'] : ( function_exists( 'get_current_user' ) ? get_current_user() . ' (script owner)' : null ),
+			'free_bytes'            => function_exists( 'disk_free_space' ) ? @disk_free_space( $directory ) : null, // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- diagnostics only
+			'existing_path_type'    => $path_type,
+			'file_name_length'      => strlen( basename( $file_path ) ),
+			'open_basedir'          => ini_get( 'open_basedir' ) ? ini_get( 'open_basedir' ) : null,
+			'php_sapi'              => PHP_SAPI,
+		);
 	}
 
 	/**

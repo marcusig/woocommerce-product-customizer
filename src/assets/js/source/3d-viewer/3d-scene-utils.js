@@ -1920,18 +1920,98 @@ export function registerSceneMaterials( threeCtx, sceneRoot, opts = {} ) {
 	} );
 }
 
+// "12:Handle" names Handle in model 12 only. The model half must be an integer
+// id, as in every composite id, so a name with a colon of its own (Mixamo's
+// "mixamorig:Hips") stays a plain name and keeps matching in every model.
+const SCOPED_HIDDEN_ENTRY = /^(\d+)\s*:\s*(\S.*)$/;
+
 /**
- * Hide all objects whose name is in the given list (traverses root).
+ * Split a hidden-objects list into plain names, hidden in every model, and
+ * names scoped to one model with "modelId:objectName".
+ *
+ * @param {string[]} names - As getHiddenObjectNamesList returns them
+ * @returns {{ bare: Set<string>, scoped: Map<string, Set<string>> }} scoped is keyed by model id
+ */
+export function parseHiddenObjectEntries( names ) {
+	const bare = new Set();
+	const scoped = new Map();
+	( Array.isArray( names ) ? names : [] ).forEach( ( entry ) => {
+		if ( entry == null ) return;
+		const text = String( entry ).trim();
+		if ( ! text ) return;
+		const match = SCOPED_HIDDEN_ENTRY.exec( text );
+		if ( ! match ) {
+			bare.add( text );
+			return;
+		}
+		const model_id = match[ 1 ];
+		if ( ! scoped.has( model_id ) ) scoped.set( model_id, new Set() );
+		scoped.get( model_id ).add( match[ 2 ].trim() );
+	} );
+	return { bare, scoped };
+}
+
+/**
+ * Every object a hidden-objects list names under root.
+ *
+ * A plain name matches anywhere, as it always has. A scoped entry matches only
+ * the nodes authored in that model, wherever anchor placement has moved them,
+ * plus their anchor copies; another model's object of the same name is left
+ * alone, even when it hangs off one of this model's anchors. Every match in the
+ * model counts, not just the first.
+ *
+ * @param {THREE.Object3D} root - Scene root, or a single model root
+ * @param {string[]} names - Plain names and "modelId:objectName" entries
+ * @returns {THREE.Object3D[]}
+ */
+export function getHiddenObjects( root, names ) {
+	if ( ! root || ! Array.isArray( names ) || names.length === 0 ) return [];
+	const { bare, scoped } = parseHiddenObjectEntries( names );
+	const found = new Set();
+
+	if ( bare.size ) {
+		root.traverse( ( obj ) => {
+			if ( obj.name && bare.has( obj.name ) ) found.add( obj );
+		} );
+	}
+
+	scoped.forEach( ( object_names, model_id ) => {
+		findModelRoots( root, model_id ).forEach( ( model_root ) => {
+			const visit = ( start ) => {
+				const stack = [ start ];
+				while ( stack.length ) {
+					const obj = stack.pop();
+					if ( obj !== start && isForeignSubtree( obj, model_root ) ) continue;
+					if ( obj.name && object_names.has( obj.name ) ) {
+						found.add( obj );
+						getAnchorCopies( obj ).forEach( ( copy ) => found.add( copy ) );
+					}
+					const children = obj.children;
+					if ( children ) {
+						for ( let i = children.length - 1; i >= 0; i-- ) stack.push( children[ i ] );
+					}
+				}
+			};
+			visit( model_root );
+			// Parts of this model moved onto another model's anchors.
+			const moved = PLACED_BY_ORIGIN.get( model_root );
+			if ( moved ) moved.forEach( visit );
+		} );
+	} );
+
+	return [ ...found ];
+}
+
+/**
+ * Hide every object the hidden-objects list names under root: plain names in
+ * every model, "modelId:objectName" in that model only (see getHiddenObjects).
+ *
  * @param {THREE.Object3D} root
  * @param {string[]} names
  */
 export function hideObjectsByName( root, names ) {
-	if ( ! root || ! Array.isArray( names ) || names.length === 0 ) return;
-	const set = new Set( names );
-	root.traverse( ( obj ) => {
-		if ( obj.name && set.has( obj.name ) ) {
-			obj.visible = false;
-		}
+	getHiddenObjects( root, names ).forEach( ( obj ) => {
+		obj.visible = false;
 	} );
 }
 
