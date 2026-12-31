@@ -253,6 +253,8 @@ Open Source SVG icons:
 
 == Changelog ==
 
+* TWEAK: Hidden objects now accepts "12:Handle" to hide an object in one model only
+
 = 2.2.2 - 30/Nov/2026 =
 
 * FEATURE: Per-link choice overrides on global layers
